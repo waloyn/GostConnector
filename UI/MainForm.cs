@@ -61,100 +61,415 @@ namespace GostConnector.UI
 
         private void InitializeComponent()
         {
+            this.SuspendLayout();
+
             this.Text = "GOST 转发连接器 (CLI 快捷管理)";
             this.Size = new Size(880, 720);
-            this.MinimumSize = new Size(800, 640);
+            this.MinimumSize = new Size(820, 620);
             this.StartPosition = FormStartPosition.CenterScreen;
+            this.AutoScaleMode = AutoScaleMode.Font;
             this.Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point);
             this.BackColor = Color.FromArgb(246, 248, 250);
 
-            // 主纵向布局面板
-            Panel topPanel = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(15, 10, 15, 10), BackColor = Color.White };
-            Panel cliPanel = new Panel { Dock = DockStyle.Top, Height = 95, Padding = new Padding(15, 8, 15, 5), BackColor = Color.White };
-            Panel paramPanel = new Panel { Dock = DockStyle.Top, Height = 175, Padding = new Padding(15, 5, 15, 5), BackColor = Color.White };
-            Panel actionPanel = new Panel { Dock = DockStyle.Top, Height = 65, Padding = new Padding(15, 10, 15, 10), BackColor = Color.FromArgb(240, 244, 248) };
-            Panel logPanel = new Panel { Dock = DockStyle.Fill, Padding = new Padding(15, 5, 15, 15), BackColor = Color.White };
+            // 主纵向布局面板（使用 TableLayoutPanel 保证高 DPI 和窗口缩放下均自动铺满无多余留白）
+            TableLayoutPanel mainLayout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 5,
+                Margin = new Padding(0),
+                Padding = new Padding(0),
+                BackColor = Color.FromArgb(246, 248, 250)
+            };
+            mainLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            mainLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));     // 1. 顶部配置管理栏
+            mainLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));     // 2. CLI 命令行输入区
+            mainLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));     // 3. 参数配置与拆解区
+            mainLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));     // 4. 操作与状态栏
+            mainLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));// 5. 日志监控区
 
             // 1. 顶部配置管理栏
-            Label lblProfile = new Label { Text = "配置方案:", AutoSize = true, Location = new Point(15, 15), Font = new Font(this.Font, FontStyle.Bold) };
-            cboProfiles = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Location = new Point(85, 12), Width = 300, Font = this.Font };
-            btnNewProfile = new Button { Text = "➕ 新建", Location = new Point(395, 10), Width = 75, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(235, 240, 245) };
-            btnSaveProfile = new Button { Text = "💾 保存", Location = new Point(475, 10), Width = 75, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(235, 240, 245) };
-            btnDeleteProfile = new Button { Text = "🗑️ 删除", Location = new Point(555, 10), Width = 75, Height = 28, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(255, 235, 235), ForeColor = Color.DarkRed };
+            Panel topPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Padding = new Padding(15, 10, 15, 8),
+                Margin = new Padding(0),
+                BackColor = Color.White
+            };
 
-            topPanel.Controls.AddRange(new Control[] { lblProfile, cboProfiles, btnNewProfile, btnSaveProfile, btnDeleteProfile });
+            TableLayoutPanel topGrid = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 5,
+                RowCount = 1,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+            topGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            topGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            topGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            topGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            topGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            topGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            Label lblProfile = new Label
+            {
+                Text = "配置方案:",
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(0, 0, 8, 0),
+                Font = new Font(this.Font, FontStyle.Bold)
+            };
+            cboProfiles = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Dock = DockStyle.Fill,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right,
+                Margin = new Padding(0, 3, 10, 3),
+                Font = this.Font
+            };
+            btnNewProfile = new Button
+            {
+                Text = "➕ 新建",
+                Width = 80,
+                Height = 28,
+                Margin = new Padding(0, 0, 6, 0),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(235, 240, 245),
+                Cursor = Cursors.Hand
+            };
+            btnNewProfile.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 220);
+
+            btnSaveProfile = new Button
+            {
+                Text = "💾 保存",
+                Width = 80,
+                Height = 28,
+                Margin = new Padding(0, 0, 6, 0),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(235, 240, 245),
+                Cursor = Cursors.Hand
+            };
+            btnSaveProfile.FlatAppearance.BorderColor = Color.FromArgb(200, 210, 220);
+
+            btnDeleteProfile = new Button
+            {
+                Text = "🗑️ 删除",
+                Width = 80,
+                Height = 28,
+                Margin = new Padding(0),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(255, 235, 235),
+                ForeColor = Color.DarkRed,
+                Cursor = Cursors.Hand
+            };
+            btnDeleteProfile.FlatAppearance.BorderColor = Color.FromArgb(230, 190, 190);
+
+            topGrid.Controls.Add(lblProfile, 0, 0);
+            topGrid.Controls.Add(cboProfiles, 1, 0);
+            topGrid.Controls.Add(btnNewProfile, 2, 0);
+            topGrid.Controls.Add(btnSaveProfile, 3, 0);
+            topGrid.Controls.Add(btnDeleteProfile, 4, 0);
+            topPanel.Controls.Add(topGrid);
 
             // 2. CLI 命令行输入区
-            GroupBox gbCli = new GroupBox { Text = "CLI 命令行 (可直接粘贴完整命令，如 gost -L ... -F ...)", Dock = DockStyle.Fill, Padding = new Padding(10) };
-            txtCommandLine = new TextBox { Multiline = true, Location = new Point(12, 22), Size = new Size(580, 52), ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 9.5F) };
-            btnParseCli = new Button { Text = "⚡ 智能解析到表单", Location = new Point(602, 22), Width = 135, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(230, 243, 255), ForeColor = Color.FromArgb(0, 102, 204) };
-            btnCopyCli = new Button { Text = "📋 复制命令行", Location = new Point(602, 50), Width = 135, Height = 24, FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(240, 240, 240) };
-            
-            gbCli.Controls.AddRange(new Control[] { txtCommandLine, btnParseCli, btnCopyCli });
+            Panel cliPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Padding = new Padding(15, 2, 15, 6),
+                Margin = new Padding(0),
+                BackColor = Color.White
+            };
+
+            GroupBox gbCli = new GroupBox
+            {
+                Text = "CLI 命令行 (可直接粘贴完整命令，如 gost -L ... -F ...)",
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Padding = new Padding(10, 6, 10, 10),
+                Margin = new Padding(0)
+            };
+
+            TableLayoutPanel cliGrid = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 2,
+                RowCount = 2,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+            cliGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            cliGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            cliGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            cliGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+
+            txtCommandLine = new TextBox
+            {
+                Multiline = true,
+                Dock = DockStyle.Fill,
+                MinimumSize = new Size(200, 60),
+                Height = 60,
+                ScrollBars = ScrollBars.Vertical,
+                Margin = new Padding(0, 0, 10, 0),
+                Font = new Font("Consolas", 9.5F)
+            };
+            btnParseCli = new Button
+            {
+                Text = "⚡ 智能解析到表单",
+                Width = 140,
+                Height = 28,
+                Margin = new Padding(0, 0, 0, 4),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(230, 243, 255),
+                ForeColor = Color.FromArgb(0, 102, 204),
+                Cursor = Cursors.Hand
+            };
+            btnParseCli.FlatAppearance.BorderColor = Color.FromArgb(165, 205, 245);
+
+            btnCopyCli = new Button
+            {
+                Text = "📋 复制命令行",
+                Width = 140,
+                Height = 28,
+                Margin = new Padding(0),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(240, 240, 240),
+                Cursor = Cursors.Hand
+            };
+            btnCopyCli.FlatAppearance.BorderColor = Color.FromArgb(205, 205, 205);
+
+            cliGrid.Controls.Add(txtCommandLine, 0, 0);
+            cliGrid.SetRowSpan(txtCommandLine, 2);
+            cliGrid.Controls.Add(btnParseCli, 1, 0);
+            cliGrid.Controls.Add(btnCopyCli, 1, 1);
+            gbCli.Controls.Add(cliGrid);
             cliPanel.Controls.Add(gbCli);
 
             // 3. 参数表单区
-            GroupBox gbParam = new GroupBox { Text = "参数配置与拆解", Dock = DockStyle.Fill, Padding = new Padding(10) };
-            
-            // 监听部分 -L
-            Label lblListen = new Label { Text = "【-L 本地监听与目标】", Font = new Font(this.Font, FontStyle.Bold), Location = new Point(12, 22), AutoSize = true, ForeColor = Color.FromArgb(30, 70, 120) };
-            Label lblLProto = new Label { Text = "协议:", Location = new Point(12, 48), AutoSize = true };
-            cboListenProto = new ComboBox { Location = new Point(52, 45), Width = 90, DropDownStyle = ComboBoxStyle.DropDown };
+            Panel paramPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Padding = new Padding(15, 2, 15, 8),
+                Margin = new Padding(0),
+                BackColor = Color.White
+            };
+
+            GroupBox gbParam = new GroupBox
+            {
+                Text = "参数配置与拆解",
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Padding = new Padding(10, 6, 10, 10),
+                Margin = new Padding(0)
+            };
+
+            TableLayoutPanel paramGrid = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 6,
+                RowCount = 5,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+            // 3 组 [Label + Input] 横向自适应铺满
+            paramGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));      // Col 0: 协议 / 中继协议 / 附加参数
+            paramGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22F));  // Col 1: 协议下拉框
+            paramGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));      // Col 2: 本地端口 / 服务器地址
+            paramGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 36F));  // Col 3: 本地端口 / 服务器地址输入
+            paramGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));      // Col 4: 内网目标 / 鉴权参数
+            paramGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42F));  // Col 5: 内网目标 / 鉴权参数输入
+
+            for (int r = 0; r < 5; r++)
+            {
+                paramGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            }
+
+            // 第 0 行：监听标题 -L
+            Label lblListen = new Label
+            {
+                Text = "【-L 本地监听与目标】",
+                Font = new Font(this.Font, FontStyle.Bold),
+                AutoSize = true,
+                Margin = new Padding(0, 2, 0, 4),
+                ForeColor = Color.FromArgb(30, 70, 120)
+            };
+            paramGrid.Controls.Add(lblListen, 0, 0);
+            paramGrid.SetColumnSpan(lblListen, 6);
+
+            // 第 1 行：监听参数
+            Label lblLProto = new Label { Text = "协议:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
+            cboListenProto = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, Margin = new Padding(0, 2, 12, 2) };
             cboListenProto.Items.AddRange(new object[] { "tcp", "udp", "http", "socks5", "relay+tcp", "relay+tls" });
-            
-            Label lblLAddr = new Label { Text = "本地端口/地址:", Location = new Point(155, 48), AutoSize = true };
-            txtListenAddr = new TextBox { Location = new Point(255, 45), Width = 110, Text = ":1433" };
 
-            Label lblTarget = new Label { Text = "内网目标(Host:Port):", Location = new Point(380, 48), AutoSize = true };
-            txtTargetAddr = new TextBox { Location = new Point(515, 45), Width = 220, Text = "192.168.18.8:1433" };
+            Label lblLAddr = new Label { Text = "本地端口/地址:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
+            txtListenAddr = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 12, 2), Text = ":1433" };
 
-            // 转发部分 -F
-            Label lblForward = new Label { Text = "【-F 中继转发节点】", Font = new Font(this.Font, FontStyle.Bold), Location = new Point(12, 80), AutoSize = true, ForeColor = Color.FromArgb(30, 70, 120) };
-            Label lblFProto = new Label { Text = "中继协议:", Location = new Point(12, 106), AutoSize = true };
-            cboForwardProto = new ComboBox { Location = new Point(80, 103), Width = 110, DropDownStyle = ComboBoxStyle.DropDown };
+            Label lblTarget = new Label { Text = "内网目标(Host:Port):", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
+            txtTargetAddr = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2), Text = "192.168.18.8:1433" };
+
+            paramGrid.Controls.Add(lblLProto, 0, 1);
+            paramGrid.Controls.Add(cboListenProto, 1, 1);
+            paramGrid.Controls.Add(lblLAddr, 2, 1);
+            paramGrid.Controls.Add(txtListenAddr, 3, 1);
+            paramGrid.Controls.Add(lblTarget, 4, 1);
+            paramGrid.Controls.Add(txtTargetAddr, 5, 1);
+
+            // 第 2 行：转发标题 -F
+            Label lblForward = new Label
+            {
+                Text = "【-F 中继转发节点】",
+                Font = new Font(this.Font, FontStyle.Bold),
+                AutoSize = true,
+                Margin = new Padding(0, 10, 0, 4),
+                ForeColor = Color.FromArgb(30, 70, 120)
+            };
+            paramGrid.Controls.Add(lblForward, 0, 2);
+            paramGrid.SetColumnSpan(lblForward, 6);
+
+            // 第 3 行：转发参数
+            Label lblFProto = new Label { Text = "中继协议:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
+            cboForwardProto = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, Margin = new Padding(0, 2, 12, 2) };
             cboForwardProto.Items.AddRange(new object[] { "relay+grpc", "relay+tls", "relay+ws", "tcp", "tls", "http", "socks5" });
 
-            Label lblFServer = new Label { Text = "服务器地址:", Location = new Point(205, 106), AutoSize = true };
-            txtForwardServer = new TextBox { Location = new Point(285, 103), Width = 180, Text = "110.0.0.1:10808" };
+            Label lblFServer = new Label { Text = "服务器地址:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
+            txtForwardServer = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 12, 2), Text = "110.0.0.1:10808" };
 
-            Label lblAuth = new Label { Text = "鉴权参数 (auth):", Location = new Point(480, 106), AutoSize = true };
-            txtAuthParam = new TextBox { Location = new Point(590, 103), Width = 145 };
+            Label lblAuth = new Label { Text = "鉴权参数 (auth):", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
+            txtAuthParam = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2) };
 
-            // 附加参数
-            Label lblExtra = new Label { Text = "附加参数:", Location = new Point(12, 140), AutoSize = true };
-            txtExtraArgs = new TextBox { Location = new Point(80, 137), Width = 655 };
+            paramGrid.Controls.Add(lblFProto, 0, 3);
+            paramGrid.Controls.Add(cboForwardProto, 1, 3);
+            paramGrid.Controls.Add(lblFServer, 2, 3);
+            paramGrid.Controls.Add(txtForwardServer, 3, 3);
+            paramGrid.Controls.Add(lblAuth, 4, 3);
+            paramGrid.Controls.Add(txtAuthParam, 5, 3);
 
-            gbParam.Controls.AddRange(new Control[] {
-                lblListen, lblLProto, cboListenProto, lblLAddr, txtListenAddr, lblTarget, txtTargetAddr,
-                lblForward, lblFProto, cboForwardProto, lblFServer, txtForwardServer, lblAuth, txtAuthParam,
-                lblExtra, txtExtraArgs
-            });
+            // 第 4 行：附加参数
+            Label lblExtra = new Label { Text = "附加参数:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 8, 6, 0) };
+            txtExtraArgs = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 8, 0, 2) };
+
+            paramGrid.Controls.Add(lblExtra, 0, 4);
+            paramGrid.Controls.Add(txtExtraArgs, 1, 4);
+            paramGrid.SetColumnSpan(txtExtraArgs, 5);
+
+            gbParam.Controls.Add(paramGrid);
             paramPanel.Controls.Add(gbParam);
 
             // 4. 操作与状态栏
-            lblStatusDot = new Label { Text = "●", Font = new Font("Segoe UI", 16F, FontStyle.Bold), ForeColor = Color.Gray, Location = new Point(15, 14), AutoSize = true };
-            lblStatusText = new Label { Text = "未连接", Location = new Point(42, 22), AutoSize = true, Font = new Font(this.Font, FontStyle.Bold) };
+            Panel actionPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                Padding = new Padding(15, 8, 15, 8),
+                Margin = new Padding(0),
+                BackColor = Color.FromArgb(240, 244, 248)
+            };
 
-            chkUseRawCli = new CheckBox { Text = "直接使用命令行文本启动", Location = new Point(120, 21), AutoSize = true };
-            chkMinimizeToTray = new CheckBox { Text = "关闭时最小化到托盘", Location = new Point(300, 21), AutoSize = true, Checked = true };
+            TableLayoutPanel actionGrid = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                ColumnCount = 6,
+                RowCount = 1,
+                Margin = new Padding(0),
+                Padding = new Padding(0)
+            };
+            actionGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            actionGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            actionGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            actionGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            actionGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F)); // 弹性间隔
+            actionGrid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            actionGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-            btnToggleConnect = new Button {
+            lblStatusDot = new Label
+            {
+                Text = "●",
+                Font = new Font("Segoe UI", 16F, FontStyle.Bold),
+                ForeColor = Color.Gray,
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(0, 0, 2, 0)
+            };
+            lblStatusText = new Label
+            {
+                Text = "未连接",
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(0, 0, 18, 0),
+                Font = new Font(this.Font, FontStyle.Bold)
+            };
+
+            chkUseRawCli = new CheckBox
+            {
+                Text = "直接使用命令行文本启动",
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(0, 0, 16, 0)
+            };
+            chkMinimizeToTray = new CheckBox
+            {
+                Text = "关闭时最小化到托盘",
+                AutoSize = true,
+                Anchor = AnchorStyles.Left,
+                Margin = new Padding(0),
+                Checked = true
+            };
+
+            btnToggleConnect = new Button
+            {
                 Text = "🚀 启动连接",
-                Location = new Point(600, 12),
                 Width = 150,
-                Height = 40,
+                Height = 38,
+                Margin = new Padding(0),
                 FlatStyle = FlatStyle.Flat,
                 BackColor = Color.FromArgb(16, 124, 65),
                 ForeColor = Color.White,
                 Font = new Font(this.Font.FontFamily, 10.5F, FontStyle.Bold),
                 Cursor = Cursors.Hand
             };
+            btnToggleConnect.FlatAppearance.BorderSize = 0;
 
-            actionPanel.Controls.AddRange(new Control[] { lblStatusDot, lblStatusText, chkUseRawCli, chkMinimizeToTray, btnToggleConnect });
+            actionGrid.Controls.Add(lblStatusDot, 0, 0);
+            actionGrid.Controls.Add(lblStatusText, 1, 0);
+            actionGrid.Controls.Add(chkUseRawCli, 2, 0);
+            actionGrid.Controls.Add(chkMinimizeToTray, 3, 0);
+            actionGrid.Controls.Add(btnToggleConnect, 5, 0);
+            actionPanel.Controls.Add(actionGrid);
 
             // 5. 日志监控区
-            GroupBox gbLog = new GroupBox { Text = "实时输出日志", Dock = DockStyle.Fill, Padding = new Padding(10) };
-            rtbLog = new RichTextBox {
+            Panel logPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(15, 6, 15, 15),
+                Margin = new Padding(0),
+                BackColor = Color.White
+            };
+
+            GroupBox gbLog = new GroupBox
+            {
+                Text = "实时输出日志",
+                Dock = DockStyle.Fill,
+                Padding = new Padding(10, 6, 10, 10)
+            };
+            rtbLog = new RichTextBox
+            {
                 Dock = DockStyle.Fill,
                 BackColor = Color.FromArgb(28, 28, 28),
                 ForeColor = Color.FromArgb(220, 220, 220),
@@ -163,21 +478,39 @@ namespace GostConnector.UI
                 BorderStyle = BorderStyle.None
             };
 
-            Panel logSubHeader = new Panel { Dock = DockStyle.Top, Height = 30 };
-            btnClearLog = new Button { Text = "清空日志", Dock = DockStyle.Right, Width = 80, FlatStyle = FlatStyle.Flat };
-            chkAutoScroll = new CheckBox { Text = "自动滚动", Dock = DockStyle.Right, Width = 90, Checked = true };
+            Panel logSubHeader = new Panel { Dock = DockStyle.Top, Height = 30, Padding = new Padding(0, 0, 0, 4) };
+            btnClearLog = new Button
+            {
+                Text = "清空日志",
+                Dock = DockStyle.Right,
+                Width = 80,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = Color.FromArgb(245, 245, 245),
+                Cursor = Cursors.Hand
+            };
+            btnClearLog.FlatAppearance.BorderColor = Color.FromArgb(205, 205, 205);
 
-            logSubHeader.Controls.AddRange(new Control[] { chkAutoScroll, btnClearLog });
+            chkAutoScroll = new CheckBox
+            {
+                Text = "自动滚动",
+                Dock = DockStyle.Right,
+                Width = 90,
+                Checked = true
+            };
+
+            logSubHeader.Controls.Add(chkAutoScroll);
+            logSubHeader.Controls.Add(btnClearLog);
             gbLog.Controls.Add(rtbLog);
             gbLog.Controls.Add(logSubHeader);
             logPanel.Controls.Add(gbLog);
 
             // 组装窗口
-            this.Controls.Add(logPanel);
-            this.Controls.Add(actionPanel);
-            this.Controls.Add(paramPanel);
-            this.Controls.Add(cliPanel);
-            this.Controls.Add(topPanel);
+            mainLayout.Controls.Add(topPanel, 0, 0);
+            mainLayout.Controls.Add(cliPanel, 0, 1);
+            mainLayout.Controls.Add(paramPanel, 0, 2);
+            mainLayout.Controls.Add(actionPanel, 0, 3);
+            mainLayout.Controls.Add(logPanel, 0, 4);
+            this.Controls.Add(mainLayout);
 
             // 6. 系统托盘
             trayMenu = new ContextMenuStrip();
@@ -186,7 +519,8 @@ namespace GostConnector.UI
             var trayItemExit = new ToolStripMenuItem("退出", null, (s, e) => ExitApplication());
             trayMenu.Items.AddRange(new ToolStripItem[] { trayItemToggle, new ToolStripSeparator(), trayItemShow, trayItemExit });
 
-            notifyIcon = new NotifyIcon {
+            notifyIcon = new NotifyIcon
+            {
                 Text = "GOST 转发连接器",
                 Icon = SystemIcons.Application,
                 ContextMenuStrip = trayMenu,
@@ -194,22 +528,7 @@ namespace GostConnector.UI
             };
             notifyIcon.DoubleClick += (s, e) => RestoreFromTray();
 
-            // 自动调整宽度适配
-            this.Resize += (s, e) =>
-            {
-                int w = this.ClientSize.Width;
-                txtCommandLine.Width = Math.Max(200, w - 200);
-                btnParseCli.Left = txtCommandLine.Right + 10;
-                btnCopyCli.Left = txtCommandLine.Right + 10;
-
-                txtTargetAddr.Width = Math.Max(120, w - 570);
-                txtForwardServer.Width = Math.Max(120, w - 610);
-                txtAuthParam.Left = txtForwardServer.Right + 120;
-                lblAuth.Left = txtForwardServer.Right + 10;
-                txtExtraArgs.Width = Math.Max(200, w - 120);
-
-                btnToggleConnect.Left = w - 180;
-            };
+            this.ResumeLayout(true);
         }
 
         private void SetupEvents()
