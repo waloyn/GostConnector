@@ -127,6 +127,7 @@ namespace GostConnector.UI
             cboProfiles = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
+                DisplayMember = "Name",
                 Dock = DockStyle.Fill,
                 Anchor = AnchorStyles.Left | AnchorStyles.Right,
                 Margin = new Padding(0, 3, 10, 3),

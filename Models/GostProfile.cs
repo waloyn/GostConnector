@@ -54,5 +54,10 @@ namespace GostConnector.Models
                 ExtraArgs = this.ExtraArgs
             };
         }
+
+        public override string ToString()
+        {
+            return string.IsNullOrWhiteSpace(Name) ? "未命名配置" : Name;
+        }
     }
 }
