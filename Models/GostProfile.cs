@@ -29,10 +29,10 @@ namespace GostConnector.Models
             Id = Guid.NewGuid().ToString("N");
             Name = "新配置";
             ListenProtocol = "tcp";
-            ListenAddress = ":1433";
-            TargetAddress = "192.168.18.8:1433";
+            ListenAddress = "";
+            TargetAddress = "";
             ForwardProtocol = "relay+grpc";
-            ForwardServer = "110.0.0.1:10808";
+            ForwardServer = "";
             AuthParam = "";
             ExtraArgs = "";
             CommandLine = "";

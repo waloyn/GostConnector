@@ -186,7 +186,12 @@ namespace GostConnector.Services
 
         private static string BuildListenPart(GostProfile profile)
         {
-            string listenAddr = string.IsNullOrWhiteSpace(profile.ListenAddress) ? ":1433" : profile.ListenAddress.Trim();
+            string listenAddr = (profile.ListenAddress ?? "").Trim();
+            bool hasTarget = !string.IsNullOrWhiteSpace(profile.TargetAddress);
+
+            // 地址均为空时不占位，避免空表单生成 tcp:// 之类的无效参数
+            if (listenAddr.Length == 0 && !hasTarget) return string.Empty;
+
             if (!listenAddr.StartsWith(":") && !listenAddr.Contains(":"))
             {
                 listenAddr = ":" + listenAddr;
@@ -194,7 +199,7 @@ namespace GostConnector.Services
 
             string proto = string.IsNullOrWhiteSpace(profile.ListenProtocol) ? "tcp" : profile.ListenProtocol.Trim();
 
-            if (!string.IsNullOrWhiteSpace(profile.TargetAddress))
+            if (hasTarget)
             {
                 return string.Format("{0}://{1}/{2}", proto, listenAddr, profile.TargetAddress.Trim());
             }

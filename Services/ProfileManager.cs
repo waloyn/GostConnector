@@ -56,26 +56,13 @@ namespace GostConnector.Services
                 Data = null;
             }
 
-            if (Data == null || Data.Profiles == null || Data.Profiles.Count == 0)
+            if (Data == null)
             {
                 Data = new ProfileStorageData();
-                // 初始化用户日常使用的默认配置
-                var defaultProfile = new GostProfile
-                {
-                    Id = Guid.NewGuid().ToString("N"),
-                    Name = "SQL Server 转发 (1433)",
-                    ListenProtocol = "tcp",
-                    ListenAddress = ":1433",
-                    TargetAddress = "192.168.18.8:1433",
-                    ForwardProtocol = "relay+grpc",
-                    ForwardServer = "110.0.0.1:10808",
-                    AuthParam = "xxxxxx",
-                    ExtraArgs = ""
-                };
-                defaultProfile.CommandLine = GostCliParser.BuildFullCommandLine(defaultProfile);
-                Data.Profiles.Add(defaultProfile);
-                Data.ActiveProfileId = defaultProfile.Id;
-                Save();
+            }
+            else if (Data.Profiles == null)
+            {
+                Data.Profiles = new List<GostProfile>();
             }
         }
 

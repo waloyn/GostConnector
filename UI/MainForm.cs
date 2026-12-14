@@ -317,10 +317,10 @@ namespace GostConnector.UI
             cboListenProto.Items.AddRange(new object[] { "tcp", "udp", "http", "socks5", "relay+tcp", "relay+tls" });
 
             Label lblLAddr = new Label { Text = "本地端口/地址:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
-            txtListenAddr = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 12, 2), Text = ":1433" };
+            txtListenAddr = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 12, 2) };
 
             Label lblTarget = new Label { Text = "内网目标(Host:Port):", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
-            txtTargetAddr = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2), Text = "192.168.18.8:1433" };
+            txtTargetAddr = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2) };
 
             paramGrid.Controls.Add(lblLProto, 0, 1);
             paramGrid.Controls.Add(cboListenProto, 1, 1);
@@ -347,7 +347,7 @@ namespace GostConnector.UI
             cboForwardProto.Items.AddRange(new object[] { "relay+grpc", "relay+tls", "relay+ws", "tcp", "tls", "http", "socks5" });
 
             Label lblFServer = new Label { Text = "服务器地址:", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
-            txtForwardServer = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 12, 2), Text = "110.0.0.1:10808" };
+            txtForwardServer = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 12, 2) };
 
             Label lblAuth = new Label { Text = "鉴权参数 (auth):", AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(0, 0, 6, 0) };
             txtAuthParam = new TextBox { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2) };
@@ -564,6 +564,17 @@ namespace GostConnector.UI
             // 保存配置
             btnSaveProfile.Click += (s, e) =>
             {
+                // 无任何配置时，保存即创建首个方案
+                if (_profileManager.Data.Profiles.Count == 0)
+                {
+                    string name = PromptDialog.Show("请输入配置名称:", "保存配置", "新转发配置");
+                    if (string.IsNullOrWhiteSpace(name)) return;
+                    var p = new GostProfile { Name = name.Trim() };
+                    p.CommandLine = GostCliParser.BuildFullCommandLine(p);
+                    _profileManager.Data.Profiles.Add(p);
+                    _profileManager.Data.ActiveProfileId = p.Id;
+                    LoadProfilesToUi();
+                }
                 SaveCurrentFormToProfile();
                 _profileManager.Save();
                 AppendLog("已成功保存当前配置。", Color.LightGreen);
@@ -572,9 +583,9 @@ namespace GostConnector.UI
             // 删除配置
             btnDeleteProfile.Click += (s, e) =>
             {
-                if (_profileManager.Data.Profiles.Count <= 1)
+                if (_profileManager.Data.Profiles.Count == 0)
                 {
-                    MessageBox.Show("至少保留一个配置方案。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("当前没有可删除的配置方案。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
@@ -585,7 +596,7 @@ namespace GostConnector.UI
                     if (dr == DialogResult.Yes)
                     {
                         _profileManager.Data.Profiles.Remove(current);
-                        _profileManager.Data.ActiveProfileId = _profileManager.Data.Profiles[0].Id;
+                        _profileManager.Data.ActiveProfileId = _profileManager.Data.Profiles.Count > 0 ? _profileManager.Data.Profiles[0].Id : null;
                         _profileManager.Save();
                         LoadProfilesToUi();
                     }
@@ -680,6 +691,10 @@ namespace GostConnector.UI
                     cboProfiles.SelectedItem = active;
                     BindProfileToForm(active);
                 }
+                else
+                {
+                    BindProfileToForm(null);
+                }
             }
             finally
             {
@@ -689,11 +704,13 @@ namespace GostConnector.UI
 
         private void BindProfileToForm(GostProfile p)
         {
+            if (p == null) p = new GostProfile();
+
             _isUpdatingUi = true;
             try
             {
                 cboListenProto.Text = p.ListenProtocol ?? "tcp";
-                txtListenAddr.Text = p.ListenAddress ?? ":1433";
+                txtListenAddr.Text = p.ListenAddress ?? "";
                 txtTargetAddr.Text = p.TargetAddress ?? "";
 
                 cboForwardProto.Text = p.ForwardProtocol ?? "relay+grpc";
@@ -701,19 +718,24 @@ namespace GostConnector.UI
                 txtAuthParam.Text = p.AuthParam ?? "";
                 txtExtraArgs.Text = p.ExtraArgs ?? "";
 
-                if (!string.IsNullOrWhiteSpace(p.CommandLine))
-                {
-                    txtCommandLine.Text = p.CommandLine;
-                }
-                else
-                {
-                    txtCommandLine.Text = GostCliParser.BuildFullCommandLine(p);
-                }
+                txtCommandLine.Text = string.IsNullOrWhiteSpace(p.CommandLine) && string.IsNullOrWhiteSpace(p.TargetAddress)
+                    ? BuildCommandLineTemplate(p)
+                    : GostCliParser.BuildFullCommandLine(p);
             }
             finally
             {
                 _isUpdatingUi = false;
             }
+        }
+
+        /// <summary>
+        /// 空配置的占位命令行：仅展示协议骨架，地址部分留空待填写
+        /// </summary>
+        private static string BuildCommandLineTemplate(GostProfile p)
+        {
+            string listenProto = string.IsNullOrWhiteSpace(p.ListenProtocol) ? "tcp" : p.ListenProtocol.Trim();
+            string forwardProto = string.IsNullOrWhiteSpace(p.ForwardProtocol) ? "relay+grpc" : p.ForwardProtocol.Trim();
+            return string.Format("gost -L {0}://<本地地址>/<目标地址> -F {1}://<服务器地址>", listenProto, forwardProto);
         }
 
         private void SyncFormToCommandLineText()
